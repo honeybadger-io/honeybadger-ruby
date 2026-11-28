@@ -5,7 +5,6 @@ require "honeybadger/cli/helpers"
 require "honeybadger/util/http"
 require "honeybadger/util/stats"
 require "open3"
-require "ostruct"
 require "thor/shell"
 
 module Honeybadger
@@ -13,6 +12,19 @@ module Honeybadger
     class Exec
       extend Forwardable
       include Helpers::BackendCmd
+
+      class Result
+        attr_reader :msg, :pid, :code, :stdout, :stderr, :success
+
+        def initialize(msg: nil, pid: nil, code: nil, stdout: nil, stderr: nil, success: nil)
+          @msg = msg
+          @pid = pid
+          @code = code
+          @stdout = stdout
+          @stderr = stderr
+          @success = success
+        end
+      end
 
       FAILED_TEMPLATE = <<~MSG
         Honeybadger detected failure or error output for the command:
@@ -119,7 +131,7 @@ module Honeybadger
         code = status.to_i
         msg = ERB.new(FAILED_TEMPLATE).result(binding) unless success
 
-        OpenStruct.new(
+        Result.new(
           msg: msg,
           pid: pid,
           code: code,
@@ -128,12 +140,12 @@ module Honeybadger
           success: success
         )
       rescue Errno::EACCES, Errno::ENOEXEC
-        OpenStruct.new(
+        Result.new(
           msg: ERB.new(NO_EXEC_TEMPLATE).result(binding),
           code: 126
         )
       rescue Errno::ENOENT
-        OpenStruct.new(
+        Result.new(
           msg: ERB.new(NOT_FOUND_TEMPLATE).result(binding),
           code: 127
         )
