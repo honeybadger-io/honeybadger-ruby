@@ -5,7 +5,7 @@
 
 This is the notifier gem for integrating apps with :zap: [Honeybadger — Error Tracking & Application Monitoring for Ruby and Rails](https://www.honeybadger.io/for/ruby/).
 
-When an uncaught exception occurs, Honeybadger will POST the relevant data to the Honeybadger server specified in your environment. Honeybadger can also send automatic performance events from Rails, Sidekiq, Solid Queue, Karafka, and more to [Honeybadger Insights](https://docs.honeybadger.io/lib/ruby/insights/automatic-instrumentation/).
+When an uncaught exception occurs, Honeybadger will POST the relevant data to the Honeybadger server specified in your environment. Honeybadger can also send [automatic performance events](https://docs.honeybadger.io/lib/ruby/insights/automatic-instrumentation/) from Rails, Sidekiq, Solid Queue, Karafka, and more.
 
 ## Documentation and Support
 
