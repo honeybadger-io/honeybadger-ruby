@@ -3,7 +3,7 @@
 [![Ruby](https://github.com/honeybadger-io/honeybadger-ruby/actions/workflows/ruby.yml/badge.svg)](https://github.com/honeybadger-io/honeybadger-ruby/actions/workflows/ruby.yml)
 [![Gem Version](https://badge.fury.io/rb/honeybadger.svg)](https://rubygems.org/gems/honeybadger)
 
-This is the notifier gem for integrating apps with :zap: [Honeybadger — Error Tracking & Application Monitoring for Ruby and Rails.](https://www.honeybadger.io/for/ruby/)
+This is the notifier gem for integrating apps with :zap: [Honeybadger — Error Tracking & Application Monitoring for Ruby and Rails](https://www.honeybadger.io/for/ruby/).
 
 When an uncaught exception occurs, Honeybadger will POST the relevant data to the Honeybadger server specified in your environment. Honeybadger can also send automatic performance events from Rails, Sidekiq, Solid Queue, Karafka, and more to [Honeybadger Insights](https://docs.honeybadger.io/lib/ruby/insights/automatic-instrumentation/).
 
@@ -67,9 +67,9 @@ BUNDLE_GEMFILE=gemfiles/rails8.gemfile bundle exec rake
 
 Releases are automated, using [GitHub Actions](.github/workflows/release.yml):
 - When a PR is merged on master, the [ruby.yml](.github/workflows/ruby.yml) workflow is executed, which runs the tests.
-- The [release.yml](.github/workflows/release.yml) workflow uses [release-please](https://github.com/googleapis/release-please) to open or update a release PR with the suggested version bump and changelog, based on the commit messages.
+- If the tests pass, the [release.yml](.github/workflows/release.yml) workflow uses [release-please](https://github.com/googleapis/release-please) to open or update a release PR with the suggested version bump and changelog, based on the commit messages.
   Note: Not all commit messages trigger a new release, for example, `chore: ...` will not trigger a release.
-- When the release PR is merged, the [release.yml](.github/workflows/release.yml) workflow runs again, creates a GitHub release, and publishes the gem to [RubyGems](https://rubygems.org/gems/honeybadger).
+- When the release PR is merged and the tests pass again, the [release.yml](.github/workflows/release.yml) workflow runs again, creates a GitHub release, and publishes the gem to [RubyGems](https://rubygems.org/gems/honeybadger).
 
 ### License
 
