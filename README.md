@@ -73,4 +73,4 @@ Releases are automated, using [GitHub Actions](.github/workflows/release.yml):
 
 ### License
 
-The Honeybadger gem is MIT licensed. See the [LICENSE](LICENSE) file in this repository for details.
+The Honeybadger gem is MIT licensed. See the [LICENSE](https://github.com/honeybadger-io/honeybadger-ruby/blob/master/LICENSE) file in this repository for details.
