@@ -36,6 +36,24 @@ module Honeybadger
             logger: Logging::FormattedLogger.new(::Rails.logger),
             framework: :rails
           })
+
+          Railtie.install_solid_queue_error_handler(::Rails.application.config, Honeybadger.config)
+        end
+
+        # Solid Queue's engine sets `config.solid_queue.on_thread_error ||=` a
+        # handler that reports to Rails.error as unhandled, which our error
+        # subscriber skips. That initializer runs after before_initialize, so
+        # if the app hasn't set a handler we set ours first and the engine
+        # keeps it.
+        def self.install_solid_queue_error_handler(app_config, honeybadger_config)
+          return unless honeybadger_config[:"exceptions.enabled"]
+          return unless app_config.respond_to?(:solid_queue)
+          return unless app_config.solid_queue.on_thread_error.nil?
+
+          app_config.solid_queue.on_thread_error = ->(exception) do
+            Honeybadger.notify(exception, component: "solid_queue")
+            ::Rails.error.report(exception, handled: false)
+          end
         end
 
         config.after_initialize do
