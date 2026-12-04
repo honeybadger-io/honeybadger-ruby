@@ -6,6 +6,9 @@ module Honeybadger
       # Ignore the adapters that we support with their own plugins
       EXCLUDED_ADAPTERS = %i[delayed_job faktory karafka resque shoryuken sidekiq sucker_punch]
 
+      # Matches the depth the sanitizer descends to.
+      MAX_ARGUMENT_DEPTH = 20
+
       class << self
         def perform_around(job, block)
           Honeybadger.clear!
@@ -24,24 +27,35 @@ module Honeybadger
 
         # Replaces records (anything that responds to +to_global_id+) with
         # their GlobalID so the sanitizer doesn't reduce them to a class name.
-        def serialize_arguments(argument)
+        # Containers that are cyclic or nested too deeply are returned as is
+        # and left for the sanitizer to handle.
+        def serialize_arguments(argument, seen = {}.compare_by_identity, depth = 0)
           case argument
-          when Array
-            argument.map { |a| serialize_arguments(a) }
-          when Hash
-            argument.transform_values { |v| serialize_arguments(v) }
-          else
-            if argument.respond_to?(:to_global_id)
-              begin
-                argument.to_global_id.to_s
-              rescue
-                # Unsaved records have no id to build a GlobalID from.
-                argument
+          when Array, Hash
+            return argument if depth >= MAX_ARGUMENT_DEPTH || seen.key?(argument)
+
+            seen[argument] = true
+            begin
+              if argument.is_a?(Array)
+                argument.map { |a| serialize_arguments(a, seen, depth + 1) }
+              else
+                argument.transform_values { |v| serialize_arguments(v, seen, depth + 1) }
               end
-            else
-              argument
+            ensure
+              seen.delete(argument)
             end
+          else
+            global_id(argument)
           end
+        end
+
+        def global_id(argument)
+          return argument unless argument.respond_to?(:to_global_id)
+
+          argument.to_global_id.to_s
+        rescue
+          # Unsaved records have no id to build a GlobalID from.
+          argument
         end
 
         def context(job) # rubocop:disable Metrics/MethodLength

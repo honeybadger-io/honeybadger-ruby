@@ -158,6 +158,27 @@ describe Honeybadger::Plugins::ActiveJob do
       end
     end
 
+    context "with a self-referencing argument" do
+      let(:cyclic) { [record] }
+      let(:arguments) { [cyclic] }
+
+      before { cyclic << cyclic }
+
+      it "still reports the error" do
+        expect { described_class.perform_around(job, -> { raise "boom" }) }.to raise_error("boom")
+        expect(Honeybadger).to have_received(:notify)
+      end
+    end
+
+    context "with deeply nested arguments" do
+      let(:arguments) { [(1..100).inject(record) { |inner, _| [inner] }] }
+
+      it "still reports the error" do
+        expect { described_class.perform_around(job, -> { raise "boom" }) }.to raise_error("boom")
+        expect(Honeybadger).to have_received(:notify)
+      end
+    end
+
     it "re-raises the original error" do
       expect { described_class.perform_around(job, -> { raise "boom" }) }.to raise_error("boom")
     end
