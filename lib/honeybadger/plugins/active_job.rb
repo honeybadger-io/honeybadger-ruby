@@ -16,10 +16,32 @@ module Honeybadger
             Honeybadger.notify(
               e,
               context: context,
-              parameters: {arguments: job.arguments}
+              parameters: {arguments: serialize_arguments(job.arguments)}
             )
           end
           raise e
+        end
+
+        # Replaces records (anything that responds to +to_global_id+) with
+        # their GlobalID so the sanitizer doesn't reduce them to a class name.
+        def serialize_arguments(argument)
+          case argument
+          when Array
+            argument.map { |a| serialize_arguments(a) }
+          when Hash
+            argument.transform_values { |v| serialize_arguments(v) }
+          else
+            if argument.respond_to?(:to_global_id)
+              begin
+                argument.to_global_id.to_s
+              rescue
+                # Unsaved records have no id to build a GlobalID from.
+                argument
+              end
+            else
+              argument
+            end
+          end
         end
 
         def context(job) # rubocop:disable Metrics/MethodLength
