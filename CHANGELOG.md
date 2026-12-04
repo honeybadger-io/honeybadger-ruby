@@ -1,6 +1,13 @@
 # Change Log
 
 
+## [6.10.3](https://github.com/honeybadger-io/honeybadger-ruby/compare/v6.10.2...v6.10.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* **rails:** report Solid Queue thread errors ([#881](https://github.com/honeybadger-io/honeybadger-ruby/issues/881)) ([92e8c63](https://github.com/honeybadger-io/honeybadger-ruby/commit/92e8c6305fa38f8e30cb83364737f071c1bca2d8)), closes [#879](https://github.com/honeybadger-io/honeybadger-ruby/issues/879)
+
 ## [6.10.2](https://github.com/honeybadger-io/honeybadger-ruby/compare/v6.10.1...v6.10.2) (2026-11-10)
 
 
