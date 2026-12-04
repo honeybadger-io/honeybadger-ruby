@@ -96,6 +96,74 @@ describe "ActiveJob Plugin" do
   end
 end
 
+describe Honeybadger::Plugins::ActiveJob do
+  describe ".perform_around" do
+    let(:config) { Honeybadger::Config.new(logger: NULL_LOGGER, debug: true) }
+    let(:record) do
+      Class.new do
+        def to_global_id
+          "gid://app/User/123"
+        end
+
+        def inspect
+          "#<User id: 123>"
+        end
+      end.new
+    end
+    let(:unsaved_record) do
+      Class.new do
+        def to_global_id
+          raise ArgumentError, "Unable to serialize without an id"
+        end
+      end.new
+    end
+    let(:job) do
+      double("job", arguments: arguments, executions: 1, job_id: "abc", priority: nil,
+        queue_name: "default", scheduled_at: nil, enqueued_at: nil)
+    end
+    let(:arguments) { [record, 1, "str"] }
+
+    before do
+      allow(Honeybadger).to receive(:config).and_return(config)
+      allow(Honeybadger).to receive(:clear!)
+      allow(Honeybadger).to receive(:notify)
+    end
+
+    def perform_failing_job
+      described_class.perform_around(job, -> { raise "boom" })
+    rescue
+      nil
+    end
+
+    it "reports GlobalID::Identification arguments as their GlobalID" do
+      perform_failing_job
+      expect(Honeybadger).to have_received(:notify).with(anything, hash_including(parameters: {arguments: ["gid://app/User/123", 1, "str"]}))
+    end
+
+    context "with nested arguments" do
+      let(:arguments) { [{user: record, ids: [record, 2]}] }
+
+      it "serializes records inside arrays and hashes" do
+        perform_failing_job
+        expect(Honeybadger).to have_received(:notify).with(anything, hash_including(parameters: {arguments: [{user: "gid://app/User/123", ids: ["gid://app/User/123", 2]}]}))
+      end
+    end
+
+    context "when a record cannot produce a GlobalID" do
+      let(:arguments) { [unsaved_record] }
+
+      it "leaves the argument unchanged" do
+        perform_failing_job
+        expect(Honeybadger).to have_received(:notify).with(anything, hash_including(parameters: {arguments: [unsaved_record]}))
+      end
+    end
+
+    it "re-raises the original error" do
+      expect { described_class.perform_around(job, -> { raise "boom" }) }.to raise_error("boom")
+    end
+  end
+end
+
 describe Honeybadger::ActiveJobSubscriber do
   let(:config) do
     Honeybadger::Config.new(
