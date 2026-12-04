@@ -119,7 +119,7 @@ describe Honeybadger::Plugins::ActiveJob do
     end
     let(:job) do
       double("job", arguments: arguments, executions: 1, job_id: "abc", priority: nil,
-        queue_name: "default", scheduled_at: nil, enqueued_at: nil)
+        queue_name: "default", scheduled_at: nil, try: nil)
     end
     let(:arguments) { [record, 1, "str"] }
 
