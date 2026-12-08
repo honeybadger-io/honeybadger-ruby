@@ -117,6 +117,24 @@ describe Honeybadger::Plugins::ActiveJob do
         end
       end.new
     end
+    let(:nil_global_id_record) do
+      Class.new do
+        def to_global_id
+          nil
+        end
+      end.new
+    end
+    let(:custom_serializer_record) do
+      Class.new do
+        def to_global_id
+          "gid://app/User/123"
+        end
+
+        def to_honeybadger
+          {id: 123, status: "pending"}
+        end
+      end.new
+    end
     let(:job) do
       double("job", arguments: arguments, executions: 1, job_id: "abc", priority: nil,
         queue_name: "default", scheduled_at: nil, try: nil)
@@ -155,6 +173,24 @@ describe Honeybadger::Plugins::ActiveJob do
       it "leaves the argument unchanged" do
         perform_failing_job
         expect(Honeybadger).to have_received(:notify).with(anything, hash_including(parameters: {arguments: [unsaved_record]}))
+      end
+    end
+
+    context "when a record's GlobalID is nil" do
+      let(:arguments) { [nil_global_id_record] }
+
+      it "keeps the record instead of reporting an empty string" do
+        perform_failing_job
+        expect(Honeybadger).to have_received(:notify).with(anything, hash_including(parameters: {arguments: [nil_global_id_record]}))
+      end
+    end
+
+    context "when a record defines its own Honeybadger representation" do
+      let(:arguments) { [custom_serializer_record] }
+
+      it "keeps the record so the sanitizer can call #to_honeybadger" do
+        perform_failing_job
+        expect(Honeybadger).to have_received(:notify).with(anything, hash_including(parameters: {arguments: [custom_serializer_record]}))
       end
     end
 

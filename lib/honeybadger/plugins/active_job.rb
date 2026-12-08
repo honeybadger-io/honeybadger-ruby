@@ -52,7 +52,18 @@ module Honeybadger
         def global_id(argument)
           return argument unless argument.respond_to?(:to_global_id)
 
-          argument.to_global_id.to_s
+          # A record may define its own Honeybadger representation. The
+          # sanitizer calls #to_honeybadger, which can reshape or redact
+          # fields, so let the record through instead of replacing it with
+          # its GlobalID.
+          return argument if argument.respond_to?(:to_honeybadger)
+
+          value = argument.to_global_id
+          # Some implementations return nil when they cannot build an id.
+          # Keep the record rather than reporting an empty string.
+          return argument if value.nil?
+
+          value.to_s
         rescue
           # Unsaved records have no id to build a GlobalID from.
           argument
