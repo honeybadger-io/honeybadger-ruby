@@ -1,5 +1,4 @@
 begin
-  require "ostruct"
   require "sidekiq"
   SIDEKIQ_PRESENT = true
 rescue LoadError
@@ -14,6 +13,8 @@ String.define_method(:constantize) { Object.const_get(self) } if Sidekiq::VERSIO
 
 require "sidekiq/processor"
 
+SidekiqUnitOfWork = Struct.new(:job, :queue, :queue_name, :acknowledge, :requeue)
+
 def run_sidekiq_job(klass, args)
   config = (Sidekiq::VERSION >= "7") ? ::Sidekiq.default_configuration.default_capsule : ::Sidekiq
   processor = Sidekiq::Processor.new(config)
@@ -21,7 +22,7 @@ def run_sidekiq_job(klass, args)
   job_str = {
     "args" => args, "class" => klass.to_s, "jid" => SecureRandom.uuid
   }.to_json
-  unit_of_work = OpenStruct.new(job: job_str, queue: "default")
+  unit_of_work = SidekiqUnitOfWork.new(job_str, "default")
   processor.__send__(:process, unit_of_work)
 end
 
@@ -31,6 +32,7 @@ ERROR = StandardError.new("This is a failure inside Honeybadger integration test
 
 class SidekiqJobNoRetry
   include Sidekiq::Job
+
   sidekiq_options retry: false
 
   def perform(*args)
