@@ -387,6 +387,28 @@ describe Honeybadger::EventsWorker do
   end
 
   describe "#suspend" do
+    it "reports rejected pushes once on restart without counting start checks" do
+      instance.send(:suspend, 60)
+      allow(config.logger).to receive(:warn)
+      expect(instance.start).to be false
+      3.times { expect(instance.push(event)).to be false }
+      expect(config.logger).not_to have_received(:warn)
+
+      Timecop.travel(Time.now + 61) do
+        2.times { expect(instance.push(event)).not_to be false }
+        instance.shutdown
+      end
+      expect(config.logger).to have_received(:warn).with(/Dropped 3 events while suspended/).once
+    end
+
+    it "reports rejected pushes on shutdown if the worker never restarts" do
+      instance.send(:suspend, 60)
+      allow(config.logger).to receive(:warn)
+      2.times { instance.push(event) }
+      2.times { instance.shutdown }
+      expect(config.logger).to have_received(:warn).with(/Dropped 2 events while suspended/).once
+    end
+
     it "reports events dropped at a full queue" do
       config[:"events.max_queue_size"] = 1
       allow(instance).to receive(:start).and_return(true) # keep the pushes in the queue

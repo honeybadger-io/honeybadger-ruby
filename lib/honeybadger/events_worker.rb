@@ -36,10 +36,11 @@ module Honeybadger
       @send_queue = []
       @last_sent = nil
       @dropped_events = 0
+      @suspended_drops = 0
     end
 
     def push(msg)
-      return false unless start
+      return false unless start(pushing: true)
 
       if queue.size >= config.events_max_queue_size
         @dropped_events += 1
@@ -56,9 +57,11 @@ module Honeybadger
     def shutdown(force = false)
       d { "shutting down events worker" }
 
-      mutex.synchronize do
+      dropped = mutex.synchronize do
         @shutdown = true
+        take_suspended_drops
       end
+      warn { sprintf("Dropped %s events while suspended", dropped) } if dropped > 0
 
       return true if force
       return true unless thread&.alive?
@@ -87,20 +90,23 @@ module Honeybadger
       end
     end
 
-    def start
-      return false unless can_start?
+    def start(pushing: false)
+      dropped = mutex.synchronize do
+        return false if @shutdown
+        if start_at && Time.now.to_i < start_at
+          @suspended_drops += 1 if pushing
+          return false
+        end
 
-      mutex.synchronize do
-        @shutdown = false
         @start_at = nil
-
-        return true if thread&.alive?
-
-        @pid = Process.pid
-        @thread = Thread.new { run }
-        @timeout_thread = Thread.new { schedule_timeout_check }
+        unless thread&.alive?
+          @pid = Process.pid
+          @thread = Thread.new { run }
+          @timeout_thread = Thread.new { schedule_timeout_check }
+        end
+        take_suspended_drops
       end
-
+      warn { sprintf("Dropped %s events while suspended", dropped) } if dropped > 0
       true
     end
 
@@ -119,14 +125,11 @@ module Honeybadger
       mutex.synchronize { @flushes > 0 }
     end
 
-    def suspended?
-      mutex.synchronize { start_at && Time.now.to_i < start_at }
-    end
-
-    def can_start?
-      return false if shutdown?
-      return false if suspended?
-      true
+    # Called under the mutex so concurrent pushes report each suspension once.
+    def take_suspended_drops
+      count = @suspended_drops
+      @suspended_drops = 0
+      count
     end
 
     def kill!
