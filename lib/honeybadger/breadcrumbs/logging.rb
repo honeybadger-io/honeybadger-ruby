@@ -18,6 +18,8 @@ module Honeybadger
       private
 
       def add_log_breadcrumb(severity, message = nil, progname = nil)
+        return if below_log_level?(severity)
+
         if defined?(Dry::Logger::Entry) && progname.is_a?(Dry::Logger::Entry) # Hanami uses dry-logger
           message, progname = progname.message || progname.exception, progname.progname
         elsif message.nil?
@@ -38,6 +40,18 @@ module Honeybadger
         end
 
         LOG_SEVERITY_LABELS.fetch(severity, severity)
+      end
+
+      # Logger#add drops messages below the logger's level, so they should
+      # not become breadcrumbs either. For a broadcast logger, #level is the
+      # lowest level among its sinks, so this only skips events that no sink
+      # would log. Loggers without an integer level/severity keep the old
+      # behaviour.
+      def below_log_level?(severity)
+        severity.is_a?(Integer) &&
+          respond_to?(:level) &&
+          level.is_a?(Integer) &&
+          severity < level
       end
 
       def should_ignore_log?(message, progname)

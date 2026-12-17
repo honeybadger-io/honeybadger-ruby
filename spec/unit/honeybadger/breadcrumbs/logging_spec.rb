@@ -46,6 +46,16 @@ describe Honeybadger::Breadcrumbs::LogWrapper do
     expect(subject.progname).to eq("Honeybadger")
   end
 
+  it "does not add a breadcrumb for messages below the logger level" do
+    logger = Logger.new(nil, level: :warn)
+    logger.extend(Honeybadger::Breadcrumbs::LogWrapper)
+
+    expect(Honeybadger).to receive(:add_breadcrumb).once.with("visible", anything)
+
+    logger.debug("suppressed")
+    logger.warn("visible")
+  end
+
   it "does not crash when message.to_s returns nil" do
     logger = Logger.new(nil)
     logger.extend(Honeybadger::Breadcrumbs::LogWrapper)
@@ -118,6 +128,8 @@ describe Honeybadger::Breadcrumbs::BroadcastLogWrapper do
     Class.new do
       prepend Honeybadger::Breadcrumbs::BroadcastLogWrapper
 
+      attr_accessor :level
+
       def initialize(*loggers)
         @loggers = loggers
       end
@@ -155,6 +167,16 @@ describe Honeybadger::Breadcrumbs::BroadcastLogWrapper do
     subject.info("Message")
 
     expect(Thread.current[:__hb_within_broadcast_logger]).to be_nil
+  end
+
+  it "does not add a breadcrumb for messages below the broadcast level, but still forwards them" do
+    subject.level = ::Logger::WARN
+    expect(Honeybadger).to_not receive(:add_breadcrumb)
+
+    subject.add(::Logger::DEBUG, "suppressed")
+
+    expect(first_sink.entries).to eq([[::Logger::DEBUG, "suppressed", nil]])
+    expect(second_sink.entries).to eq([[::Logger::DEBUG, "suppressed", nil]])
   end
 
   it "labels severity using the constant fallback when format_severity is undefined" do
