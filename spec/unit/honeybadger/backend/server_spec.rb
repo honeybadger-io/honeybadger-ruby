@@ -74,6 +74,24 @@ describe Honeybadger::Backend::Server do
             expect { notify_backend }.not_to raise_error
           end
         end
+
+        [
+          Errno::EADDRNOTAVAIL,
+          Errno::ECONNABORTED,
+          Errno::EHOSTDOWN,
+          Errno::EHOSTUNREACH,
+          Errno::ENETDOWN,
+          Errno::EPIPE,
+          Errno::ETIMEDOUT
+        ].each do |error|
+          it "returns an error response for #{error}" do
+            http = stub_http
+            allow(http).to receive(:post).and_raise(error)
+            result = notify_backend
+            expect(result.code).to eq :error
+            expect(result.error_message).to eq "HTTP Error: #{error}"
+          end
+        end
       end
     end
 
