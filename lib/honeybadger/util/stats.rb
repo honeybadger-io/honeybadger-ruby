@@ -43,8 +43,9 @@ module Honeybadger
 
         def run
           yield
-        rescue Errno::ENFILE
-          # Catch issues like 'Too many open files in system'
+        rescue Errno::ENFILE, Errno::EMFILE
+          # Catch issues like 'Too many open files in system' (ENFILE) and
+          # 'Too many open files' in this process (EMFILE)
           nil
         end
       end

@@ -22,6 +22,14 @@ describe Honeybadger::Util::Stats do
       it { should be_empty }
     end
 
+    context "when the process has too many files open" do
+      before do
+        allow(IO).to receive(:readlines).and_raise Errno::EMFILE
+      end
+
+      it { should be_empty }
+    end
+
     it "converts KB to MB" do
       expect(Honeybadger::Util::Stats.memory[:total]).to eq 34302.22265625
       expect(Honeybadger::Util::Stats.memory[:free]).to eq 1632.26171875
@@ -50,6 +58,14 @@ describe Honeybadger::Util::Stats do
     context "when too many files are open" do
       before do
         allow(IO).to receive(:read).and_raise Errno::ENFILE
+      end
+
+      it { should be_empty }
+    end
+
+    context "when the process has too many files open" do
+      before do
+        allow(IO).to receive(:read).and_raise Errno::EMFILE
       end
 
       it { should be_empty }
