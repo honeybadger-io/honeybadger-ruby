@@ -121,6 +121,27 @@ describe Honeybadger::Backtrace do
     end
   end
 
+  context "when the line is near the top of the source file" do
+    before do
+      source = (1..30).map { |n| "line #{n}\n" }.join
+      allow(File).to receive(:exist?).with("app/models/user.rb").and_return(true)
+      allow(File).to receive(:open).with("app/models/user.rb").and_yield(StringIO.new(source))
+    end
+
+    [
+      [1, 2, 1..3],
+      [3, 2, 1..5],
+      [10, 10, 1..20],
+      [1, 0, 1..1]
+    ].each do |number, radius, expected|
+      it "includes lines #{expected} for line #{number} with a source radius of #{radius}" do
+        backtrace = Honeybadger::Backtrace.parse(["app/models/user.rb:#{number}:in `magic'"], source_radius: radius)
+
+        expect(backtrace.lines.first.source).to eq(expected.to_h { |n| [n, "line #{n}\n"] })
+      end
+    end
+  end
+
   it "fails gracefully when looking up snippet and file doesn't exist" do
     array = [
       "app/models/user.rb:13:in `magic'",

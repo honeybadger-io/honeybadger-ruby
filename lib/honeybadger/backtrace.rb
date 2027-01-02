@@ -95,10 +95,9 @@ module Honeybadger
       # Returns an array of line(s) from source file.
       def get_source(file, number, radius = 2)
         if file && File.exist?(file)
-          before = after = radius
-          start = (number.to_i - 1) - before
-          start = 0 and before = 1 if start <= 0
-          duration = before + 1 + after
+          index = number.to_i - 1
+          start = [index - radius, 0].max
+          duration = index - start + 1 + radius
 
           l = 0
           File.open(file) do |f|
